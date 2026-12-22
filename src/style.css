@@ -220,10 +220,3 @@ body{background:#111113;color:#f4eee7}
 .catalog-source-link:hover{text-decoration:underline}
 .catalog-import-btn{border-radius:2px}
 @media(max-width:700px){.search-box{width:100%;min-width:0}.search-box input{flex-basis:100%;padding:7px 0}.catalog-search-btn,.catalog-library-link{flex:1;font-size:8px;padding:10px 6px}}
-
-
-/* Flat editorial layout — no 3D bookshelf or floating book artwork */
-.hero.immersive-hero{display:block;min-height:0;padding-top:104px;padding-bottom:88px}
-.immersive-hero .hero-copy{max-width:760px}
-.hero-bottom-rule{left:10.5%;right:10.5%}
-@media(max-width:700px){.hero.immersive-hero{padding:62px 7% 78px}.immersive-hero .hero-copy{max-width:none}}
