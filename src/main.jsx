@@ -98,21 +98,20 @@ function App() {
   useEffect(()=>{ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}); },[]);
   useEffect(()=>{ if(notice){const t=setTimeout(()=>setNotice(''),3600);return()=>clearTimeout(t);} },[notice]);
 
-  async function resolveBookFile(book){
-    if(!navigator.onLine) return book;
-    if(book.fileUrl) return book;
-    if(!supabase) return book;
-    const path=book.pdf_path||book.epub_path;
-    if(!path) return book;
+  async function resolveBookFile(book, requestedFormat){
+    const format=(requestedFormat||(book.pdf_path?'PDF':'EPUB')).toUpperCase();
+    const path=format==='PDF'?book.pdf_path:book.epub_path;
+    if(!navigator.onLine) return {...book,format};
+    if(!supabase||!path) return {...book,format};
     const {data,error}=await supabase.storage.from('book-files').createSignedUrl(path,3600);
     if(error) throw error;
-    return {...book,fileUrl:data.signedUrl,format:book.pdf_path?'PDF':'EPUB'};
+    return {...book,fileUrl:data.signedUrl,format};
   }
-  async function downloadBook(book){
+  async function downloadBook(book, requestedFormat){
     try {
-      const downloadable=await resolveBookFile(book);
-      if (!downloadable.fileUrl) { setNotice('Offline download needs an uploaded PDF or EPUB file.'); return; }
-      await saveBookOffline(book.id,downloadable.fileUrl,book.title);
+      const downloadable=await resolveBookFile(book,requestedFormat);
+      if (!downloadable.fileUrl) { setNotice('This format has no uploaded reading file yet.'); return; }
+      await saveBookOffline(book.id,downloadable.fileUrl,book.title,downloadable.format);
       setOfflineIds(ids=>ids.includes(book.id)?ids:[...ids,book.id]);
       setNotice('Saved for offline reading.');
     } catch(e){setNotice(e.message||'Download failed.');}
@@ -120,7 +119,7 @@ function App() {
   async function openBook(book){
     setSelected(book);
     if(navigator.onLine===false){
-      const saved=await getOfflineBook(book.id).catch(()=>null);
+      const saved=await getOfflineBook(book.id,book.pdf_path?'PDF':'EPUB').catch(()=>null);
       if(!saved) setNotice('This book is not downloaded for offline reading yet.');
     }
   }
@@ -149,7 +148,7 @@ function App() {
     </header>
     {mobileMenu&&<div className="mobile-menu">{['Discover','Categories','Reading list','About',...(user?.app_metadata?.role==='admin'?['Admin']:[])].map(t=><button key={t} onClick={()=>{setActiveTab(t);setMobileMenu(false);}}>{t}</button>)}</div>}
     <main>
-      {selected ? <section className="reader-view"><button className="back-link" onClick={()=>setSelected(null)}>← Back to library</button><div className="reader-card"><img src={selected.cover} alt="" /><div><span className="eyebrow">{selected.category} · {selected.year}</span><h1>{selected.title}</h1><p className="reader-author">by {selected.author}</p><div className="summary-block"><span className="eyebrow">EDITOR'S SUMMARY</span><p>{selected.summary}</p></div><div className="summary-block ai"><span className="eyebrow"><Sparkles size={13}/> AI SUMMARY</span><p>{selected.aiSummary}</p></div><div className="reader-actions"><button className="primary-btn" onClick={async()=>{try{const ready=await resolveBookFile(selected);setReaderBook(ready);}catch(e){setNotice(e.message||'Could not prepare the reader.');}}}><BookOpen size={16}/> Start reading</button><button className="secondary-btn" onClick={()=>downloadBook(selected)}><Download size={16}/> Download offline</button></div><p className="small-note">A real reading file is required before the reader can open this title.</p></div></div></section>
+      {selected ? <section className="reader-view"><button className="back-link" onClick={()=>setSelected(null)}>← Back to library</button><div className="reader-card"><img src={selected.cover} alt="" /><div><span className="eyebrow">{selected.category} · {selected.year}</span><h1>{selected.title}</h1><p className="reader-author">by {selected.author}</p><div className="summary-block"><span className="eyebrow">EDITOR'S SUMMARY</span><p>{selected.summary}</p></div><div className="summary-block ai"><span className="eyebrow"><Sparkles size={13}/> AI SUMMARY</span><p>{selected.aiSummary}</p></div><div className="reader-actions">{selected.pdf_path&&<><button className="primary-btn" onClick={async()=>{try{setReaderBook(await resolveBookFile(selected,'PDF'));}catch(e){setNotice(e.message||'Could not prepare PDF reader.');}}}><BookOpen size={16}/> Read PDF</button><button className="secondary-btn" onClick={()=>downloadBook(selected,'PDF')}><Download size={16}/> Save PDF offline</button></>}{selected.epub_path&&<><button className="primary-btn" onClick={async()=>{try{setReaderBook(await resolveBookFile(selected,'EPUB'));}catch(e){setNotice(e.message||'Could not prepare EPUB reader.');}}}><BookOpen size={16}/> Read EPUB</button><button className="secondary-btn" onClick={()=>downloadBook(selected,'EPUB')}><Download size={16}/> Save EPUB offline</button></>}{!selected.pdf_path&&!selected.epub_path&&<p className="small-note">No PDF or EPUB file has been attached to this title yet.</p>}</div><p className="small-note">A real reading file is required before the reader can open this title.</p></div></div></section>
       : activeTab==='Admin' && isAdmin ? <AdminPanel onBack={()=>setActiveTab('Discover')}/> : <><section className="hero"><div className="hero-copy"><div className="eyebrow hero-eyebrow"><span className="eyebrow-line"/> YOUR NEXT CHAPTER STARTS HERE</div><h1>Read beyond<br/>the <em>ordinary.</em></h1><p>A thoughtfully curated space for stories, ideas, and knowledge. Find a book that moves you.</p><div className="hero-meta"><span><BookOpen size={15}/> A world of ideas</span><span><Sparkles size={15}/> Curated for curious minds</span></div></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-book"><div className="book-spine"/><div className="book-cover"><span>THE<br/>UNIVERSE<br/>WITHIN</span><small>STELLAR EDITIONS</small></div></div><div className="star star-a">✳</div><div className="star star-b">✧</div><div className="floating-note">A little reading<br/>goes a long way.</div></div></section>
       <section className="discover-section"><div className="section-heading"><div><span className="eyebrow">THE COLLECTION</span><h2>{activeTab==='Reading list'?'Your reading list':activeTab==='Categories'?'Explore categories':activeTab==='About'?'About Stellar Library':'Find your next favourite.'}</h2></div><div className="search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchExternalCatalog()} placeholder="Search books, authors..." /><button className="catalog-search-btn" onClick={searchExternalCatalog} disabled={catalogLoading}>{catalogLoading?'…':'Catalog'}</button></div></div>
       {activeTab==='About'?<div className="about-panel"><h3>A library for curious minds.</h3><p>Stellar Library brings books, ideas and thoughtful writing into one calm reading space. Discover knowledge across science, psychology, history, technology and fiction.</p><div className="about-points"><span><BookOpen/> Read online</span><span><Download/> Save for offline</span><span><ShieldCheck/> Curated collection</span></div></div>:activeTab==='Categories'?<div className="category-grid">{categories.slice(1).map(c=><button key={c} onClick={()=>{setCategory(c);setActiveTab('Discover');}}><span>{c}</span><ArrowUpRight size={17}/></button>)}</div>:<><div className="category-pills">{categories.map(c=><button key={c} className={category===c?'pill active':'pill'} onClick={()=>setCategory(c)}>{c}</button>)}</div>{catalogResults.length>0&&<section className="catalog-results"><div className="catalog-heading"><span className="eyebrow">OPEN LIBRARY CATALOG</span><span>{catalogResults.length} results</span></div><div className="book-grid">{catalogResults.map(book=><article className="book-card" key={book.id}><div className="cover-wrap catalog-cover">{book.cover?<img src={book.cover} alt={book.title} loading="lazy"/>:<div className="catalog-placeholder">{book.title}</div>}</div><div className="book-info"><div className="book-category">{book.category}<span>{book.year||'—'}</span></div><div className="book-title">{book.title}</div><p className="book-author">{book.author}</p>{isAdmin&&<button className="catalog-import-btn" onClick={()=>importCatalogBook(book)}>Import as draft +</button>}</div></article>)}</div></section>}<div className="book-grid">{filtered.filter(b=>activeTab!=='Reading list'||liked.includes(b.id)).map((book,i)=><article className="book-card" key={book.id} style={{'--delay':i*45+'ms'}}><button className="cover-wrap" onClick={()=>openBook(book)}><img src={book.cover} alt={book.title} loading="lazy"/><span className="cover-open"><BookOpen size={16}/> View book</span></button><div className="book-info"><div className="book-category">{book.category}<span>{book.year}</span></div><button className="book-title" onClick={()=>openBook(book)}>{book.title}</button><p className="book-author">{book.author}</p><div className="book-stats"><span><Eye size={13}/> {book.views.toLocaleString()}</span><button className={liked.includes(book.id)?'like-btn liked':'like-btn'} onClick={()=>handleLike(book)}><Heart size={13} fill={liked.includes(book.id)?'currentColor':'none'}/> {book.likes.toLocaleString()}</button><button className={offlineIds.includes(book.id)?'download-btn saved':'download-btn'} onClick={()=>downloadBook(book)} aria-label="Download for offline"><Download size={14}/></button></div></div></article>)}</div>{filtered.length===0&&<div className="empty-state"><Search size={25}/><h3>No books found</h3><p>Try a different title, author or category.</p></div>}</>}
