@@ -5,11 +5,12 @@ A digital library for books, knowledge articles and reading notes.
 ## Current starter
 
 - Responsive library discovery UI with categories and search
-- Book detail view with editor and AI summary fields
+- External Open Library metadata search; only admins can import titles as drafts
+- Admin workspace for book CRUD, PDF/EPUB uploads, dual summaries, and blog posts with images
 - Google OAuth and email OTP client integration (requires Supabase configuration)
-- IndexedDB offline-download foundation for PDF and EPUB files
+- PDF.js and EPUB.js reader with IndexedDB offline file storage
 - PWA manifest and service-worker app-shell caching
-- Initial PostgreSQL schema with Row Level Security policies in `supabase/schema.sql`
+- PostgreSQL schema with RLS for admin publishing, bookmarks, sharing and private book storage in `supabase/schema.sql`
 
 ## Local development
 
@@ -28,7 +29,7 @@ A digital library for books, knowledge articles and reading notes.
 
 ## Important
 
-The visible book cards are demo content. Book upload, reader rendering, API import, admin management, user-to-user sharing and live metrics require the connected backend and are not represented as production-ready yet. Do not upload copyrighted books unless you have permission or the applicable rights.
+The visible book cards are demo content. Live book records, admin publishing, file storage, authentication, reader access, bookmarks and sharing require the connected Supabase backend. External catalog search works without Supabase; importing titles requires an admin session. Do not upload copyrighted books unless you have permission or the applicable rights.
 
 ## Deployment
 
