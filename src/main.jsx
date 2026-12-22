@@ -82,7 +82,7 @@ function App() {
   useEffect(()=>{
     let active=true;
     if(!supabase) return ()=>{active=false;};
-    supabase.from('books').select('*').eq('status','published').order('created_at',{ascending:false}).then(({data,error})=>{
+    supabase.from('books').select('*').eq('status','published').order('created_at',{ascending:false}).then(async ({data,error})=>{
       if(!active||error||!data) return;
       const [likeRows,viewRows]=await Promise.all([
         supabase.from('book_likes').select('book_id'),
