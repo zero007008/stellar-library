@@ -86,7 +86,9 @@ export default function AdminPanel({ onBack }) {
     setBusy(true);setMessage('');
     try {
       const imagePath=await upload('blog-images',postImage,'blog');
-      const payload={title:post.title.trim(),slug:(post.slug||post.title).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),body:post.body,cover_path:imagePath||undefined,status:post.status,published_at:post.status==='published'?new Date().toISOString():null};
+      const {data:{user:currentUser},error:userError}=await supabase.auth.getUser();
+      if(userError||!currentUser) throw new Error('Please sign in again before publishing.');
+      const payload={author_id:currentUser.id,title:post.title.trim(),slug:(post.slug||post.title).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),body:post.body,cover_path:imagePath||undefined,status:post.status,published_at:post.status==='published'?new Date().toISOString():null};
       const result=editingPost
         ? await supabase.from('blog_posts').update(payload).eq('id',editingPost)
         : await supabase.from('blog_posts').insert(payload);
