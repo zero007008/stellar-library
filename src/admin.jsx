@@ -73,10 +73,12 @@ export default function AdminPanel({ onBack }) {
 
   async function deleteBook(book) {
     if(!window.confirm('Delete "'+book.title+'"? This cannot be undone.')) return;
-    const paths=[book.pdf_path,book.epub_path,book.cover_path].filter(Boolean);
+    const bookPaths=[book.pdf_path,book.epub_path].filter(Boolean);
+    const coverPaths=book.cover_path?[book.cover_path]:[];
     const result=await supabase.from('books').delete().eq('id',book.id);
     if(result.error){setMessage(result.error.message);return;}
-    if(paths.length) await supabase.storage.from('book-files').remove(paths.filter(p=>p!==book.cover_path));
+    if(bookPaths.length) await supabase.storage.from('book-files').remove(bookPaths);
+    if(coverPaths.length) await supabase.storage.from('blog-images').remove(coverPaths);
     setBooks(items=>items.filter(item=>item.id!==book.id));setMessage('Book deleted.');
   }
 
