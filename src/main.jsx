@@ -84,12 +84,18 @@ function App() {
     if(!supabase) return ()=>{active=false;};
     supabase.from('books').select('*').eq('status','published').order('created_at',{ascending:false}).then(({data,error})=>{
       if(!active||error||!data) return;
+      const [likeRows,viewRows]=await Promise.all([
+        supabase.from('book_likes').select('book_id'),
+        supabase.from('book_views').select('book_id')
+      ]);
+      const likeCounts={};(likeRows.data||[]).forEach(row=>{likeCounts[row.book_id]=(likeCounts[row.book_id]||0)+1;});
+      const viewCounts={};(viewRows.data||[]).forEach(row=>{viewCounts[row.book_id]=(viewCounts[row.book_id]||0)+1;});
       const liveBooks=data.map(book=>({
         id:book.id,title:book.title,author:book.author,category:book.category,
         year:book.published_year,pages:0,summary:book.editor_summary||book.description||'',
         aiSummary:book.ai_summary||'',cover:book.cover_path?supabase.storage.from('blog-images').getPublicUrl(book.cover_path).data.publicUrl:'',
         format:book.pdf_path?'PDF':'EPUB',pdf_path:book.pdf_path,epub_path:book.epub_path,
-        views:0,likes:0
+        views:viewCounts[book.id]||0,likes:likeCounts[book.id]||0
       }));
       setBooks(current=>[...liveBooks,...current.filter(item=>!liveBooks.some(live=>live.id===item.id))]);
     });
@@ -130,6 +136,10 @@ function App() {
   }
   async function openBook(book){
     setSelected(book);
+    if(supabase && user && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(book.id)){
+      const {error}=await supabase.from('book_views').insert({book_id:book.id});
+      if(!error) setBooks(items=>items.map(item=>item.id===book.id?{...item,views:item.views+1}:item));
+    }
     if(navigator.onLine===false){
       const saved=await getOfflineBook(book.id,book.pdf_path?'PDF':'EPUB').catch(()=>null);
       if(!saved) setNotice('This book is not downloaded for offline reading yet.');
@@ -137,6 +147,7 @@ function App() {
   }
   async function handleLike(book){
     if(!supabase||!user){setNotice('Sign in to like and save your reading activity.');return;}
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(book.id)){setNotice('This sample title is not connected to the live catalogue yet.');return;}
     const alreadyLiked=liked.includes(book.id);
     const result=alreadyLiked
       ? await supabase.from('book_likes').delete().eq('book_id',book.id).eq('user_id',user.id)
