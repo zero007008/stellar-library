@@ -1,0 +1,95 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Search, BookOpen, Compass, Bookmark, Library, Sparkles, ArrowUpRight, Heart, Eye, Download, Menu, X, LogIn, ChevronRight, Clock3, ShieldCheck } from 'lucide-react';
+import { isSupabaseConfigured, supabase, signInWithGoogle, sendEmailOtp, verifyEmailOtp } from './lib/supabase.js';
+import { saveBookOffline, getOfflineBook } from './lib/offline.js';
+import './style.css';
+
+const initialBooks = [
+  { id:'b1', title:'The Art of Thinking Clearly', author:'Rolf Dobelli', category:'Psychology', year:2013, pages:336, summary:'A practical guide to recognising common cognitive errors and making clearer decisions.', aiSummary:'Dobelli explores the mental shortcuts that distort judgement, from confirmation bias to social proof. The central lesson: build habits that slow down impulsive conclusions.', cover:'https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=600&q=85', format:'EPUB', views:1240, likes:86 },
+  { id:'b2', title:'A Brief History of Time', author:'Stephen Hawking', category:'Science', year:1988, pages:212, summary:'An accessible journey through the universe, time, black holes and the origins of everything.', aiSummary:'Hawking introduces the big questions of cosmology: the shape of the universe, the nature of time, black holes and a possible unified theory of physics.', cover:'https://images.unsplash.com/photo-1519682337058-a94d519337bc?w=600&q=85', format:'PDF', views:980, likes:72 },
+  { id:'b3', title:'The Little Prince', author:'Antoine de Saint-Exupéry', category:'Fiction', year:1943, pages:96, summary:'A poetic fable about friendship, love, loneliness and seeing with the heart.', aiSummary:'Through a child traveller’s encounters, this novella questions adult priorities and celebrates curiosity, care and meaningful connection.', cover:'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=600&q=85', format:'EPUB', views:2100, likes:190 },
+  { id:'b4', title:'Atomic Habits', author:'James Clear', category:'Self Development', year:2018, pages:320, summary:'A system for building good habits, breaking bad ones and improving through small changes.', aiSummary:'Tiny repeated behaviours compound over time. Clear explains how identity, environment and a four-step habit loop shape lasting behaviour change.', cover:'https://images.unsplash.com/photo-1543002588-bfa74002ed7e?w=600&q=85', format:'PDF', views:1870, likes:143 },
+  { id:'b5', title:'The Alchemist', author:'Paulo Coelho', category:'Fiction', year:1988, pages:208, summary:'A shepherd follows a recurring dream and discovers the meaning of his personal journey.', aiSummary:'A philosophical adventure about listening to one’s purpose, accepting uncertainty and recognising that the journey changes the seeker.', cover:'https://images.unsplash.com/photo-1516979187457-637abb4f9353?w=600&q=85', format:'EPUB', views:1530, likes:121 },
+  { id:'b6', title:'The Psychology of Money', author:'Morgan Housel', category:'Finance', year:2020, pages:256, summary:'Timeless lessons on wealth, greed, risk and how behaviour shapes financial outcomes.', aiSummary:'Financial success depends less on technical knowledge than on behaviour, patience, humility and understanding the role of luck and risk.', cover:'https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=600&q=85', format:'PDF', views:1420, likes:104 }
+];
+const categories = ['All books','Science','Psychology','Self Development','Finance','Fiction','Technology','History','Biography'];
+
+function App() {
+  const [books,setBooks] = useState(initialBooks);
+  const [query,setQuery] = useState('');
+  const [category,setCategory] = useState('All books');
+  const [activeTab,setActiveTab] = useState('Discover');
+  const [selected,setSelected] = useState(null);
+  const [authOpen,setAuthOpen] = useState(false);
+  const [email,setEmail] = useState('');
+  const [otp,setOtp] = useState('');
+  const [otpSent,setOtpSent] = useState(false);
+  const [user,setUser] = useState(null);
+  const [notice,setNotice] = useState('');
+  const [offlineIds,setOfflineIds] = useState([]);
+  const [liked,setLiked] = useState([]);
+  const [mobileMenu,setMobileMenu] = useState(false);
+  const filtered = useMemo(()=>books.filter(b=>(category==='All books'||b.category===category)&&[b.title,b.author,b.category].join(' ').toLowerCase().includes(query.toLowerCase())),[books,category,query]);
+
+  useEffect(()=>{
+    if (!supabase) return;
+    supabase.auth.getSession().then(({data})=>setUser(data.session?.user||null));
+    const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user||null));
+    return ()=>subscription.unsubscribe();
+  },[]);
+  useEffect(()=>{ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{}); },[]);
+  useEffect(()=>{ if(notice){const t=setTimeout(()=>setNotice(''),3600);return()=>clearTimeout(t);} },[notice]);
+
+  async function downloadBook(book){
+    try {
+      if (!book.fileUrl) { setNotice('Offline download needs an uploaded PDF or EPUB file.'); return; }
+      await saveBookOffline(book.id,book.fileUrl,book.title);
+      setOfflineIds(ids=>ids.includes(book.id)?ids:[...ids,book.id]);
+      setNotice('Saved for offline reading.');
+    } catch(e){setNotice(e.message||'Download failed.');}
+  }
+  async function openBook(book){
+    setSelected(book);
+    if(navigator.onLine===false){
+      const saved=await getOfflineBook(book.id).catch(()=>null);
+      if(!saved) setNotice('This book is not downloaded for offline reading yet.');
+    }
+  }
+  async function handleLike(book){
+    setLiked(old=>old.includes(book.id)?old.filter(id=>id!==book.id):[...old,book.id]);
+    setBooks(old=>old.map(b=>b.id===book.id?{...b,likes:b.likes+(liked.includes(book.id)?-1:1)}:b));
+  }
+  async function handleOtp(){
+    try{const {error}=await sendEmailOtp(email);if(error)throw error;setOtpSent(true);setNotice('A sign-in code has been sent to your email.');}
+    catch(e){setNotice(e.message||'Email sign-in is not configured yet.');}
+  }
+  async function handleVerify(){
+    try{const {error}=await verifyEmailOtp(email,otp);if(error)throw error;setAuthOpen(false);setNotice('Signed in successfully.');}
+    catch(e){setNotice(e.message||'Could not verify the code.');}
+  }
+  async function handleGoogle(){
+    try{const {error}=await signInWithGoogle();if(error)throw error;}
+    catch(e){setNotice(e.message||'Google sign-in is not configured yet.');}
+  }
+
+  return <div className="app-shell">
+    <header className="topbar">
+      <a className="brand" href="#" onClick={()=>{setActiveTab('Discover');setSelected(null);}}><span className="brand-mark"><Library size={19}/></span><span>stellar<span className="brand-light">library</span><i>.</i></span></a>
+      <nav className="desktop-nav">{['Discover','Categories','Reading list','About'].map(t=><button className={activeTab===t?'nav-link active':'nav-link'} onClick={()=>{setActiveTab(t);setSelected(null);}} key={t}>{t}</button>)}</nav>
+      <div className="top-actions"><button className="icon-btn mobile-toggle" onClick={()=>setMobileMenu(!mobileMenu)} aria-label="Menu"><Menu size={20}/></button><button className="login-btn" onClick={()=>setAuthOpen(true)}>{user?<><span className="avatar">{(user.email||'U')[0].toUpperCase()}</span> Account</>:<><LogIn size={16}/> Sign in</>}</button></div>
+    </header>
+    {mobileMenu&&<div className="mobile-menu">{['Discover','Categories','Reading list','About'].map(t=><button key={t} onClick={()=>{setActiveTab(t);setMobileMenu(false);}}>{t}</button>)}</div>}
+    <main>
+      {selected ? <section className="reader-view"><button className="back-link" onClick={()=>setSelected(null)}>← Back to library</button><div className="reader-card"><img src={selected.cover} alt="" /><div><span className="eyebrow">{selected.category} · {selected.year}</span><h1>{selected.title}</h1><p className="reader-author">by {selected.author}</p><div className="summary-block"><span className="eyebrow">EDITOR'S SUMMARY</span><p>{selected.summary}</p></div><div className="summary-block ai"><span className="eyebrow"><Sparkles size={13}/> AI SUMMARY</span><p>{selected.aiSummary}</p></div><div className="reader-actions"><button className="primary-btn" onClick={()=>setNotice('Reader will open when the PDF or EPUB file is attached to this book.') }><BookOpen size={16}/> Start reading</button><button className="secondary-btn" onClick={()=>downloadBook(selected)}><Download size={16}/> Download offline</button></div><p className="small-note">A real reading file is required before the reader can open this title.</p></div></div></section>
+      : <><section className="hero"><div className="hero-copy"><div className="eyebrow hero-eyebrow"><span className="eyebrow-line"/> YOUR NEXT CHAPTER STARTS HERE</div><h1>Read beyond<br/>the <em>ordinary.</em></h1><p>A thoughtfully curated space for stories, ideas, and knowledge. Find a book that moves you.</p><div className="hero-meta"><span><BookOpen size={15}/> A world of ideas</span><span><Sparkles size={15}/> Curated for curious minds</span></div></div><div className="hero-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-book"><div className="book-spine"/><div className="book-cover"><span>THE<br/>UNIVERSE<br/>WITHIN</span><small>STELLAR EDITIONS</small></div></div><div className="star star-a">✳</div><div className="star star-b">✧</div><div className="floating-note">A little reading<br/>goes a long way.</div></div></section>
+      <section className="discover-section"><div className="section-heading"><div><span className="eyebrow">THE COLLECTION</span><h2>{activeTab==='Reading list'?'Your reading list':activeTab==='Categories'?'Explore categories':activeTab==='About'?'About Stellar Library':'Find your next favourite.'}</h2></div><div className="search-box"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search books, authors..." /></div></div>
+      {activeTab==='About'?<div className="about-panel"><h3>A library for curious minds.</h3><p>Stellar Library brings books, ideas and thoughtful writing into one calm reading space. Discover knowledge across science, psychology, history, technology and fiction.</p><div className="about-points"><span><BookOpen/> Read online</span><span><Download/> Save for offline</span><span><ShieldCheck/> Curated collection</span></div></div>:activeTab==='Categories'?<div className="category-grid">{categories.slice(1).map(c=><button key={c} onClick={()=>{setCategory(c);setActiveTab('Discover');}}><span>{c}</span><ArrowUpRight size={17}/></button>)}</div>:<><div className="category-pills">{categories.map(c=><button key={c} className={category===c?'pill active':'pill'} onClick={()=>setCategory(c)}>{c}</button>)}</div><div className="book-grid">{filtered.filter(b=>activeTab!=='Reading list'||liked.includes(b.id)).map((book,i)=><article className="book-card" key={book.id} style={{'--delay':i*45+'ms'}}><button className="cover-wrap" onClick={()=>openBook(book)}><img src={book.cover} alt={book.title} loading="lazy"/><span className="cover-open"><BookOpen size={16}/> View book</span></button><div className="book-info"><div className="book-category">{book.category}<span>{book.year}</span></div><button className="book-title" onClick={()=>openBook(book)}>{book.title}</button><p className="book-author">{book.author}</p><div className="book-stats"><span><Eye size={13}/> {book.views.toLocaleString()}</span><button className={liked.includes(book.id)?'like-btn liked':'like-btn'} onClick={()=>handleLike(book)}><Heart size={13} fill={liked.includes(book.id)?'currentColor':'none'}/> {book.likes.toLocaleString()}</button><button className={offlineIds.includes(book.id)?'download-btn saved':'download-btn'} onClick={()=>downloadBook(book)} aria-label="Download for offline"><Download size={14}/></button></div></div></article>)}</div>{filtered.length===0&&<div className="empty-state"><Search size={25}/><h3>No books found</h3><p>Try a different title, author or category.</p></div>}</>}
+      </section></>}
+    </main>
+    <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Library size={17}/></span><span>stellar<span className="brand-light">library</span><i>.</i></span></a><span>For the curious, the thoughtful, and the always learning.</span><span>© 2026 Stellar Library</span></footer>
+    {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}><X size={18}/></button><span className="eyebrow">WELCOME TO STELLAR</span><h2>Your next chapter<br/>begins here.</h2><p>Sign in to save books and keep your reading journey in sync.</p><button className="google-btn" onClick={handleGoogle}><span className="google-g">G</span> Continue with Google</button><div className="or-line"><span/>or use email<span/></div><input className="auth-input" type="email" placeholder="Your email address" value={email} onChange={e=>setEmail(e.target.value)}/>{otpSent&&<input className="auth-input" inputMode="numeric" placeholder="6-digit verification code" value={otp} onChange={e=>setOtp(e.target.value)}/>}<button className="primary-btn full" disabled={!email||!isSupabaseConfigured} onClick={otpSent?handleVerify:handleOtp}>{otpSent?'Verify code':'Send one-time code'}</button>{!isSupabaseConfigured&&<p className="config-hint">Authentication becomes active after the Supabase project is connected.</p>}</div></div>}
+    {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
+  </div>;
+}
+createRoot(document.getElementById('root')).render(<App/>);
