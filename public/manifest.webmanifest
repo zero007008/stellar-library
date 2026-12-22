@@ -1,0 +1,10 @@
+{
+  "name": "Stellar Library",
+  "short_name": "Stellar",
+  "description": "A quiet place for curious minds.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101713",
+  "theme_color": "#101713",
+  "icons": []
+}
