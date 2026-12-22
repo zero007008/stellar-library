@@ -25,3 +25,43 @@
 .reader-controls button:disabled{opacity:.45}
 .reader-controls>span{font-size:10px;color:#849184}
 @media(max-width:600px){.reader-toolbar{height:58px;padding:0 12px;grid-template-columns:auto 1fr auto}.reader-toolbar strong{font-size:12px}.reader-toolbar button{font-size:0;gap:0}.reader-toolbar>span{font-size:9px}.reader-stage{padding:10px}.reader-controls{padding:0 10px;height:56px}.reader-controls>span{display:none}.reader-controls button{padding:9px 11px}}
+
+.admin-panel{max-width:1440px;margin:auto;padding:42px 7.2% 90px;min-height:75vh}
+.admin-topline{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:15px}
+.admin-topline .back-link{display:flex;align-items:center;gap:8px;margin:0}
+.admin-label{font-size:8px;letter-spacing:1.8px;color:#8a9b89}
+.admin-heading{display:flex;align-items:end;justify-content:space-between;gap:25px;margin:32px 0}
+.admin-heading h1{font:500 42px 'Playfair Display';margin:10px 0}
+.admin-heading h1 em{color:var(--lime);font-weight:500}
+.admin-heading p{color:#9ca99d;font-size:12px;margin:0}
+.admin-tabs{display:flex;gap:8px}
+.admin-tabs button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:transparent;color:#aab7a9;padding:10px 14px;border-radius:7px;font-size:11px}
+.admin-tabs button.active{background:var(--lime);color:#172016;border-color:var(--lime)}
+.admin-columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:24px;align-items:start}
+.admin-form,.admin-list{background:#17221a;border:1px solid var(--line);border-radius:11px;padding:23px}
+.admin-form-heading,.admin-list-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.admin-form-heading h2,.admin-list-heading h2{font:500 21px 'Playfair Display';margin:0}
+.admin-form-heading span{font-size:9px;color:var(--lime);letter-spacing:1px}
+.admin-form label{display:grid;gap:7px;color:#bdc9bc;font-size:10px;margin-bottom:14px}
+.admin-form input,.admin-form textarea,.admin-form select{width:100%;border:1px solid var(--line);border-radius:6px;background:#101913;color:#e9efe6;padding:11px;font:11px 'DM Sans';outline:0}
+.admin-form input:focus,.admin-form textarea:focus,.admin-form select:focus{border-color:var(--lime)}
+.admin-form textarea{resize:vertical;line-height:1.65}
+.admin-form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.admin-upload-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.admin-upload-grid label{border:1px dashed rgba(200,242,122,.25);border-radius:7px;padding:12px;min-height:105px;align-content:start;color:var(--lime)}
+.admin-upload-grid input{font-size:9px;padding:6px;margin-top:5px}
+.admin-upload-grid small{font-size:8px;color:#879586;overflow-wrap:anywhere}
+.admin-form-actions{display:flex;gap:10px;margin-top:17px}
+.admin-list-heading h2 span{font:10px 'DM Sans';color:var(--lime);margin-left:6px}
+.admin-list-heading button{border:0;background:none;color:#a4b29f;font-size:10px}
+.admin-list-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--line)}
+.admin-list-item>div:first-child{min-width:0;display:grid;gap:5px}
+.admin-list-item strong{font:500 14px 'Playfair Display';overflow:hidden;text-overflow:ellipsis}
+.admin-list-item small{font-size:9px;color:#899688}
+.admin-list-item>div:last-child{display:flex;gap:6px}
+.admin-list-item button{width:31px;height:31px;border:1px solid var(--line);border-radius:6px;background:#1e2b22;color:#aebba9;display:grid;place-items:center}
+.admin-list-item button:hover{border-color:var(--lime);color:var(--lime)}
+.admin-message{display:flex;justify-content:space-between;align-items:center;background:#243a2a;border:1px solid rgba(200,242,122,.25);padding:11px 14px;border-radius:7px;color:#d6e6cf;font-size:11px;margin-bottom:18px}
+.admin-message button{border:0;background:none;color:inherit;font-size:17px}
+@media(max-width:850px){.admin-columns{grid-template-columns:1fr}.admin-panel{padding-left:5%;padding-right:5%}}
+@media(max-width:600px){.admin-heading{display:block}.admin-tabs{margin-top:20px}.admin-form,.admin-list{padding:16px}.admin-upload-grid{grid-template-columns:1fr}.admin-form-row{grid-template-columns:1fr}.admin-heading h1{font-size:34px}}
