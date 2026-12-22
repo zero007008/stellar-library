@@ -467,3 +467,30 @@ body{background:#111113;color:#f4eee7}
  .editorial-bottom{font-size:5px;letter-spacing:.7px}
 }
 @media(prefers-reduced-motion:reduce){.editorial-book-salt,.editorial-book-glass{animation:none!important}}
+
+/* Detailed illustrated jacket artwork inside the 3D hardback mockups */
+.editorial-book{transform-style:preserve-3d;backface-visibility:visible}
+.editorial-book-spine{z-index:0}
+.editorial-antique-art,.editorial-glass-art,.editorial-salt-art{position:relative;isolation:isolate;overflow:hidden}
+.cover-art{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.editorial-antique-art{background:#24180f}
+.editorial-antique-art:before{content:"";position:absolute;inset:6px;border:1px solid rgba(201,163,94,.7);z-index:2;pointer-events:none}
+.editorial-antique-art span{position:absolute;z-index:3;top:15%;left:5%;right:5%;color:#f0d29a;text-shadow:0 2px 5px #160f0a;font:700 clamp(10px,1.25vw,15px)/1.12 'Playfair Display',Georgia,serif}
+.editorial-antique-art small{position:absolute;z-index:3;bottom:9%;left:0;right:0;text-align:center;color:#e0c38d}
+.editorial-glass-art{background:#36565b}
+.editorial-glass-art:before{content:"";position:absolute;inset:7px;border:1px solid rgba(228,239,220,.52);z-index:2;pointer-events:none}
+.editorial-glass-art span{z-index:3;display:block;text-shadow:0 2px 7px #10252a;font:600 clamp(12px,1.55vw,19px)/.98 'Playfair Display',Georgia,serif;letter-spacing:-.2px}
+.editorial-glass-art small{z-index:3;text-shadow:0 1px 4px #10252a}
+.editorial-salt-art{background:#d8752c}
+.editorial-salt-art:before{content:"";position:absolute;inset:7px;border:1px solid rgba(255,224,176,.58);z-index:2;pointer-events:none}
+.editorial-salt-art span{z-index:3;display:block;font:600 clamp(19px,2.35vw,31px)/.98 'DM Sans',Arial,sans-serif;letter-spacing:-.7px;text-shadow:0 1px 3px rgba(88,38,15,.2)}
+.editorial-salt-art small{z-index:3;font-size:clamp(7px,.75vw,9px);margin-top:8px}
+.editorial-salt-art i{z-index:3;bottom:10px;left:13px;font-style:normal;font-size:7px;letter-spacing:.4px;text-shadow:0 1px 3px #17272a}
+.editorial-book-salt{width:clamp(170px,20vw,270px);height:clamp(255px,30vw,390px);left:34%;top:15%;transform:rotateY(-19deg) rotateZ(-8deg)}
+.editorial-book-glass{width:clamp(105px,13vw,165px);height:clamp(160px,19vw,245px);left:67%;top:48%;transform:rotateY(-17deg) rotateZ(-12deg)}
+.editorial-book-antique{width:clamp(88px,10vw,130px);height:clamp(135px,16vw,205px);left:47%;top:-3%;transform:rotateY(-24deg) rotateZ(5deg)}
+@media(max-width:760px){
+ .editorial-book-salt{width:clamp(145px,38vw,195px);height:clamp(218px,57vw,292px);left:16%;top:24%}
+ .editorial-book-glass{width:clamp(82px,22vw,120px);height:clamp(126px,34vw,184px);left:58%;top:53%}
+ .editorial-book-antique{width:clamp(74px,19vw,104px);height:clamp(113px,29vw,156px);left:31%;top:5%}
+}
