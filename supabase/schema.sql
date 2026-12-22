@@ -52,7 +52,6 @@ create table if not exists public.book_likes (
 
 create table if not exists public.book_views (
   id bigint generated always as identity primary key,
-  user_id uuid references auth.users(id) on delete set null,
   book_id uuid not null references public.books(id) on delete cascade,
   viewed_at timestamptz not null default now()
 );
@@ -95,7 +94,7 @@ create policy "users like as themselves" on public.book_likes for insert to auth
 create policy "users remove own likes" on public.book_likes for delete to authenticated using ((select auth.uid()) = user_id);
 
 create policy "views are readable" on public.book_views for select using (true);
-create policy "signed-in users add views" on public.book_views for insert to authenticated with check (user_id is null or (select auth.uid()) = user_id);
+create policy "signed-in users add anonymous-count views" on public.book_views for insert to authenticated with check (true);
 
 create policy "users read own progress" on public.reading_progress for select to authenticated using ((select auth.uid()) = user_id);
 create policy "users manage own progress" on public.reading_progress for all to authenticated
