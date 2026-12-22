@@ -105,3 +105,117 @@ create policy "users manage own progress" on public.reading_progress for all to 
 -- book-files: private; allow admins to upload; authenticated readers can access published book objects through signed URLs.
 -- blog-images: public read; admins only upload/update/delete.
 -- Set app_metadata.role = 'admin' only through trusted server-side admin tooling, never from user-editable user_metadata.
+
+
+-- Draft records may be imported before a licensed reading file is uploaded.
+alter table public.books drop constraint if exists books_has_readable_file;
+alter table public.books add constraint books_published_has_readable_file
+  check (status <> 'published' or pdf_path is not null or epub_path is not null);
+
+-- Personal bookmarks are separate from the last reading position.
+create table if not exists public.bookmarks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  book_id uuid not null references public.books(id) on delete cascade,
+  locator jsonb not null,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists bookmarks_user_book_idx on public.bookmarks(user_id, book_id);
+alter table public.bookmarks enable row level security;
+create policy "users read own bookmarks" on public.bookmarks
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "users create own bookmarks" on public.bookmarks
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "users update own bookmarks" on public.bookmarks
+  for update to authenticated using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+create policy "users delete own bookmarks" on public.bookmarks
+  for delete to authenticated using ((select auth.uid()) = user_id);
+
+-- Share a published library title with another registered member.
+create table if not exists public.book_shares (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books(id) on delete cascade,
+  shared_by uuid not null references auth.users(id) on delete cascade,
+  shared_with uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz,
+  revoked_at timestamptz,
+  constraint book_shares_not_self check (shared_by <> shared_with)
+);
+create index if not exists book_shares_recipient_idx on public.book_shares(shared_with, created_at desc);
+alter table public.book_shares enable row level security;
+create policy "members see shares involving them" on public.book_shares
+  for select to authenticated using (
+    (select auth.uid()) = shared_by or (select auth.uid()) = shared_with
+  );
+create policy "members share published books" on public.book_shares
+  for insert to authenticated with check (
+    (select auth.uid()) = shared_by
+    and exists (
+      select 1 from public.books
+      where books.id = book_id and books.status = 'published'
+    )
+  );
+create policy "members revoke their own shares" on public.book_shares
+  for update to authenticated using ((select auth.uid()) = shared_by)
+  with check ((select auth.uid()) = shared_by);
+create policy "members delete their own shares" on public.book_shares
+  for delete to authenticated using ((select auth.uid()) = shared_by);
+
+-- Private book files and public blog imagery. Only trusted admins can write.
+insert into storage.buckets (id, name, public)
+values ('book-files', 'book-files', false), ('blog-images', 'blog-images', true)
+on conflict (id) do update set public = excluded.public;
+
+create policy "admins upload book files" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'book-files'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
+create policy "admins update book files" on storage.objects
+  for update to authenticated using (
+    bucket_id = 'book-files'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  ) with check (
+    bucket_id = 'book-files'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
+create policy "admins delete book files" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'book-files'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
+create policy "read published book files" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'book-files'
+    and (
+      (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+      or exists (
+        select 1 from public.books
+        where books.status = 'published'
+          and (books.pdf_path = storage.objects.name or books.epub_path = storage.objects.name)
+      )
+    )
+  );
+create policy "public read blog images" on storage.objects
+  for select using (bucket_id = 'blog-images');
+create policy "admins upload blog images" on storage.objects
+  for insert to authenticated with check (
+    bucket_id = 'blog-images'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
+create policy "admins update blog images" on storage.objects
+  for update to authenticated using (
+    bucket_id = 'blog-images'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  ) with check (
+    bucket_id = 'blog-images'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
+create policy "admins delete blog images" on storage.objects
+  for delete to authenticated using (
+    bucket_id = 'blog-images'
+    and (select auth.jwt()->'app_metadata'->>'role') = 'admin'
+  );
