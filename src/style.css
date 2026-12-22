@@ -298,3 +298,66 @@ body{background:#111113;color:#f4eee7}
  .book-detail-actions button{flex:1 1 auto}
 }
 @media(prefers-reduced-motion:reduce){.detail-book-float,.detail-orbit-one{animation:none!important}}
+
+
+/* Immersive open-book detail — no floating card container */
+.book-detail-backdrop{
+ position:fixed;z-index:120;inset:0;display:grid;place-items:center;padding:0;
+ background:rgba(4,10,7,.94);backdrop-filter:blur(18px);
+ animation:detail-backdrop-in .32s ease both;overflow:auto;
+}
+.book-detail-stage{
+ position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);
+ align-items:center;width:min(1180px,100%);min-height:min(760px,100dvh);max-height:100dvh;
+ overflow:hidden;padding:clamp(38px,6vw,76px);gap:clamp(28px,5vw,76px);
+ background:radial-gradient(ellipse at 28% 48%,rgba(47,100,72,.2),transparent 43%),linear-gradient(135deg,#14251d 0%,#0d1913 65%,#09120e 100%);
+ border:0;border-radius:0;box-shadow:none;animation:detail-modal-in .42s cubic-bezier(.18,.78,.2,1) both;
+}
+.book-detail-close{position:fixed;top:22px;right:24px;width:44px;height:44px;z-index:8;border-radius:50%;background:rgba(20,38,29,.8);border-color:rgba(190,200,163,.28);color:#e9eadb}
+.detail-stage-visual{position:relative;min-height:590px;display:grid;place-items:center;perspective:1300px;isolation:isolate}
+.detail-stage-visual:before{content:"";position:absolute;width:min(76%,430px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(96,145,102,.2),rgba(34,76,49,.08) 46%,transparent 70%);filter:blur(9px);z-index:-1}
+.detail-stage-orbit{position:absolute;z-index:0;pointer-events:none;border:1px solid rgba(173,195,143,.18);border-radius:50%}
+.detail-stage-orbit-a{width:490px;height:300px;left:calc(50% - 245px);top:calc(50% - 150px);transform:rotate(-24deg)}
+.detail-stage-orbit-b{width:350px;height:510px;left:calc(50% - 175px);top:calc(50% - 255px);transform:rotate(27deg);border-color:rgba(173,195,143,.1)}
+.detail-stage-kicker{position:absolute;top:12px;left:0;color:#9ba991;font:600 9px 'DM Sans',sans-serif;letter-spacing:2.2px}
+.detail-book-float{z-index:2;width:clamp(205px,25vw,280px);height:clamp(310px,37vw,420px);transform:rotateY(-21deg) rotateZ(-6deg);filter:drop-shadow(30px 38px 25px rgba(0,0,0,.52));animation:detail-book-hover 6s ease-in-out infinite}
+.detail-book-cover{inset:0 17px 0 0;border-radius:4px 9px 9px 4px;background:linear-gradient(110deg,#527a5c 0%,#28543d 38%,#163a2b 75%,#102b21 100%);border:1px solid rgba(195,190,143,.65);box-shadow:inset 9px 0 17px rgba(0,0,0,.3),inset -3px 0 8px rgba(0,0,0,.25),inset 0 0 0 6px rgba(214,204,153,.07),inset 0 0 0 7px rgba(214,204,153,.28),0 0 0 1px rgba(0,0,0,.35);transform:translateZ(10px)}
+.detail-book-cover:before{inset:17px;border-color:rgba(218,207,159,.52);border-radius:2px}
+.detail-book-cover:after{bottom:34px;font-size:20px}
+.detail-book-pages{top:5px;bottom:5px;width:19px;background:repeating-linear-gradient(90deg,#a99d82 0 1px,#eee4d0 1px 3px,#c7baa0 3px 4px);border-radius:0 3px 3px 0}
+.detail-book-placeholder{padding:52px 32px 72px;font-size:clamp(20px,2.3vw,27px);line-height:1.35;color:#eee5c5;letter-spacing:.4px}
+.detail-stage-quote{position:absolute;z-index:4;right:1%;bottom:14%;padding:17px 22px;background:rgba(9,25,17,.88);border:1px solid rgba(170,194,145,.22);border-radius:12px 12px 12px 3px;box-shadow:0 16px 35px #0005;transform:rotate(-3deg);backdrop-filter:blur(8px)}
+.detail-stage-quote span{color:#b5d66c;font-size:18px}
+.detail-stage-quote p{margin:5px 0 0;color:#e5e8d8;font:italic 17px/1.45 'Playfair Display',Georgia,serif}
+.detail-stage-index{position:absolute;bottom:8px;left:0;color:#7f927f;font:600 8px 'DM Sans',sans-serif;letter-spacing:2px}
+.detail-stage-copy{position:relative;z-index:2;min-width:0;max-width:510px;padding:24px 0;color:#e8eee6;overflow-wrap:anywhere}
+.detail-stage-copy>.eyebrow{color:#bdd18d;letter-spacing:2px;line-height:1.6}
+.detail-stage-copy h2{margin:20px 0 10px;color:#f2f0e5;font:500 clamp(34px,4.2vw,58px)/1.1 'Playfair Display',Georgia,serif;letter-spacing:-1px;overflow-wrap:anywhere}
+.detail-stage-copy .book-detail-author{color:#b7c5b5;font-size:13px}
+.detail-stage-copy .book-detail-rule{margin:26px 0;background:#a9bf79}
+.detail-stage-copy .book-detail-summary{margin:0 0 18px}
+.detail-stage-copy .book-detail-summary p{color:#c5d0c5;font-size:13px;line-height:1.85;overflow-wrap:anywhere}
+.detail-stage-copy .book-detail-summary.ai{padding:13px 15px;border:1px solid rgba(172,195,146,.18);border-radius:9px;background:rgba(255,255,255,.035)}
+.detail-stage-copy .book-detail-actions{gap:10px;margin-top:24px}
+.detail-stage-copy .book-detail-actions>*{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.detail-stage-copy .book-detail-actions button{border-radius:7px;min-height:42px;padding:11px 14px;line-height:1.35}
+.detail-stage-copy .book-detail-actions .small-note{flex-basis:100%;color:#aebdaf;font-size:10px;line-height:1.65}
+@media(max-width:760px){
+ .book-detail-stage{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:10px;min-height:100dvh;padding:68px 7% 38px;overflow-y:auto;overflow-x:hidden}
+ .detail-stage-visual{flex:0 0 auto;min-height:390px;height:390px;width:100%}
+ .detail-stage-kicker{top:0;left:0;font-size:8px}
+ .detail-book-float{width:190px;height:286px}
+ .detail-stage-orbit-a{width:330px;height:205px;left:calc(50% - 165px);top:90px}
+ .detail-stage-orbit-b{width:250px;height:350px;left:calc(50% - 125px);top:18px}
+ .detail-stage-quote{right:0;bottom:26px;padding:12px 15px}
+ .detail-stage-quote p{font-size:14px}
+ .detail-stage-index{bottom:0}
+ .detail-stage-copy{padding:22px 0 10px;max-width:none}
+ .detail-stage-copy h2{font-size:clamp(30px,8vw,42px);margin:13px 0 8px}
+ .detail-stage-copy .book-detail-rule{margin:18px 0}
+ .detail-stage-copy .book-detail-summary p{font-size:12px;line-height:1.75}
+ .detail-stage-copy .book-detail-actions{margin-top:17px}
+ .book-detail-close{position:absolute;top:14px;right:14px;width:38px;height:38px}
+}
+@media(max-width:390px){.detail-stage-visual{height:340px;min-height:340px}.detail-book-float{width:166px;height:250px}.detail-stage-quote{right:-2px;bottom:18px}.detail-stage-copy h2{font-size:30px}}
+@media(prefers-reduced-motion:reduce){.detail-book-float{animation:none!important}}
