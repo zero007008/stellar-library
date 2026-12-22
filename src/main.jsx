@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Search, BookOpen, Compass, Bookmark, Library, Sparkles, ArrowUpRight, Heart, Eye, Download, Menu, X, LogIn, ChevronRight, Clock3, ShieldCheck, Share2 } from 'lucide-react';
 import { isSupabaseConfigured, supabase, signInWithGoogle, sendEmailOtp, verifyEmailOtp } from './lib/supabase.js';
 import { saveBookOffline, getOfflineBook } from './lib/offline.js';
-import BookReader from './reader.jsx';
+const BookReader = lazy(() => import('./reader.jsx'));
 import AdminPanel from './admin.jsx';
 import './style.css';
 
@@ -192,7 +192,7 @@ function App() {
     </main>
     <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Library size={17}/></span><span>stellar<span className="brand-light">library</span><i>.</i></span></a><span>For the curious, the thoughtful, and the always learning.</span><span>© 2026 Stellar Library</span></footer>
     {authOpen&&<div className="modal-backdrop" onClick={()=>setAuthOpen(false)}><div className="auth-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setAuthOpen(false)}><X size={18}/></button><span className="eyebrow">WELCOME TO STELLAR</span><h2>Your next chapter<br/>begins here.</h2><p>Sign in to save books and keep your reading journey in sync.</p><button className="google-btn" onClick={handleGoogle}><span className="google-g">G</span> Continue with Google</button><div className="or-line"><span/>or use email<span/></div><input className="auth-input" type="email" placeholder="Your email address" value={email} onChange={e=>setEmail(e.target.value)}/>{otpSent&&<input className="auth-input" inputMode="numeric" placeholder="6-digit verification code" value={otp} onChange={e=>setOtp(e.target.value)}/>}<button className="primary-btn full" disabled={!email||!isSupabaseConfigured} onClick={otpSent?handleVerify:handleOtp}>{otpSent?'Verify code':'Send one-time code'}</button>{!isSupabaseConfigured&&<p className="config-hint">Authentication becomes active after the Supabase project is connected.</p>}</div></div>}
-    {readerBook&&<BookReader book={readerBook} onClose={()=>setReaderBook(null)}/>}
+    {readerBook&&<Suspense fallback={<div className="reader-loading">Opening reader…</div>}><BookReader book={readerBook} onClose={()=>setReaderBook(null)}/></Suspense>}
     {notice&&<div className="toast"><span>{notice}</span><button onClick={()=>setNotice('')}><X size={15}/></button></div>}
   </div>;
 }
