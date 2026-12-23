@@ -494,3 +494,44 @@ body{background:#111113;color:#f4eee7}
  .editorial-book-glass{width:clamp(82px,22vw,120px);height:clamp(126px,34vw,184px);left:58%;top:53%}
  .editorial-book-antique{width:clamp(74px,19vw,104px);height:clamp(113px,29vw,156px);left:31%;top:5%}
 }
+
+
+/* Vertical bookshelf layout: preserve the existing 3D book jacket treatment */
+.shelf-count{margin-left:auto}
+.shelf-perspective{
+  display:flex;flex-direction:column;gap:0;min-height:0;height:auto;
+  padding:22px 24px 12px;overflow:visible;cursor:default;
+  perspective:1200px;touch-action:pan-y;overscroll-behavior-y:contain;
+}
+.shelf-back-wall{inset:0;background:linear-gradient(115deg,#292326,#382b2b 48%,#211d20)}
+.shelf-wall-light{background:radial-gradient(ellipse at 50% 0%,rgba(217,181,138,.16),transparent 62%),repeating-linear-gradient(90deg,transparent 0 24.8%,rgba(255,255,255,.018) 25%,transparent 25.2%)}
+.shelf-level{position:relative;z-index:1;padding:12px 0 0;margin:0 0 26px}
+.shelf-books-row{
+  position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,145px));
+  justify-content:space-evenly;align-items:end;gap:clamp(12px,2.5vw,30px);
+  width:100%;min-width:0;min-height:0;padding:10px 12px 0;transform-style:preserve-3d;
+}
+.shelf-book{
+  justify-self:center;flex:none;width:100%;max-width:145px;min-width:0;
+  height:var(--book-h);transform:perspective(900px) rotateY(var(--book-tilt)) translateZ(0);
+}
+.shelf-plank{width:100%;margin:0;height:21px}
+.shelf-plank-shadow{width:96%;margin:0 auto;height:18px}
+.shelf-level:last-child{margin-bottom:0}
+.shelf-book:hover,.shelf-book:focus-visible{transform:perspective(900px) translateY(-12px) rotateY(0deg) translateZ(24px) scale(1.035)}
+@media(max-width:700px){
+  .shelf-room{padding:13px 10px}
+  .shelf-perspective{min-height:0;height:auto;padding:15px 8px 8px;overflow:visible}
+  .shelf-level{padding-top:10px;margin-bottom:22px}
+  .shelf-books-row{grid-template-columns:repeat(2,minmax(0,112px));gap:18px 14px;min-height:0;padding:10px 5px 0}
+  .shelf-book{width:100%;min-width:0;max-width:112px;height:calc(var(--book-h)*.84)}
+  .shelf-plank{min-width:0;width:100%;height:18px}
+  .shelf-plank-shadow{min-width:0;width:94%}
+  .shelf-room-header{font-size:6px}
+  .shelf-room-footer{gap:7px;font-size:7px}
+  .shelf-room-footer>span:last-child{font-size:6px}
+}
+@media(max-width:390px){
+  .shelf-books-row{grid-template-columns:repeat(2,minmax(0,100px));gap:16px 10px}
+  .shelf-book{max-width:100px}
+}
